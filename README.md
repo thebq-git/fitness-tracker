@@ -7,7 +7,7 @@ A minimal, zero-friction, offline-first web app (PWA) designed for iPhone and ho
 - **Double progression cues:** Automatically suggests bumping weight when you hit 3 × 12 cleanly.
 - **Lock-screen-safe rest timer:** Auto-starts after each set and stays accurate even if you lock your iPhone.
 - **Seat/pin notes:** Save per-machine setup notes so you never have to remember adjustments.
-- **Climber-friendly weekly view:** Counts Climbing + Gym toward your 3-day target, tracks Yoga separately, and includes an optional weekly weigh-in trend.
+- **Climber-friendly weekly view:** Counts Climbing + Gym toward your 3-day target and tracks Yoga separately as bonus mobility.
 - **Private & portable:** Data stays in your iPhone's local storage with 1-tap JSON backup/restore and CSV export.
 
 ## Publishing via GitHub Desktop

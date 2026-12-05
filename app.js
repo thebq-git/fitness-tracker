@@ -58,7 +58,6 @@
       settings: {
         restSeconds: 90,
         weeklyTarget: 3,
-        showWeightCard: true,
         soundEnabled: true
       },
       machines: [
@@ -70,7 +69,6 @@
       ],
       gymSessions: [],    // { id, date, durationMin, jog: { mode, minutes, speed, done }, exercises: [{ machineId, name, weight, reps: [r1,r2,r3] }] }
       activities: {},     // { 'YYYY-MM-DD': ['climb', 'yoga', 'gym'] }
-      weights: [],        // [{ date: 'YYYY-MM-DD', kg: 95.0 }]
       draft: null
     };
   }
@@ -88,8 +86,7 @@
         settings: { ...base.settings, ...(parsed.settings || {}) },
         machines: Array.isArray(parsed.machines) && parsed.machines.length ? parsed.machines : base.machines,
         gymSessions: Array.isArray(parsed.gymSessions) ? parsed.gymSessions : [],
-        activities: parsed.activities && typeof parsed.activities === 'object' ? parsed.activities : {},
-        weights: Array.isArray(parsed.weights) ? parsed.weights : []
+        activities: parsed.activities && typeof parsed.activities === 'object' ? parsed.activities : {}
       };
     } catch {
       return defaultState();
@@ -101,7 +98,6 @@
   let restEndTime = null;
   let restTicker = null;
   let clockTicker = null;
-  let weightInputKg = state.weights.length ? state.weights[state.weights.length - 1].kg : 95.0;
 
   function saveState() {
     try {
@@ -455,11 +451,7 @@
     const todayActs = state.activities[todayKey] || [];
     const iconMap = { climb: '🧗', gym: '🏋️', yoga: '🧘' };
 
-    // Weight stats
-    const wHist = state.weights.slice(-8);
-    const wDelta = wHist.length >= 2 ? round1(wHist[wHist.length - 1].kg - wHist[0].kg) : null;
-
-    let html = `
+    return `
       <section class="card">
         <div class="card-header">
           <div>
@@ -503,30 +495,6 @@
         </div>
       </section>
     `;
-
-    if (state.settings.showWeightCard) {
-      html += `
-        <section class="card">
-          <div class="card-header">
-            <div>
-              <div class="muted">Weekly Weigh-In (Optional)</div>
-              <div style="font-size: 20px; font-weight: 700; margin-top: 2px;" class="tabular">
-                ${weightInputKg.toFixed(1)} kg
-                ${wDelta !== null ? `<span class="badge ${wDelta <= 0 ? 'badge-success' : ''}" style="margin-left: 6px;">${wDelta > 0 ? '+' : ''}${wDelta.toFixed(1)} kg</span>` : ''}
-              </div>
-            </div>
-            <div>${sparklineSvg(wHist.map((x) => x.kg), '#0f766e')}</div>
-          </div>
-          <div class="stepper-row">
-            <button type="button" class="step-btn" onclick="app.stepBodyWeight(-0.1)">−0.1</button>
-            <button type="button" class="btn-pill" onclick="app.saveBodyWeight()">Save ${weightInputKg.toFixed(1)} kg</button>
-            <button type="button" class="step-btn" onclick="app.stepBodyWeight(0.1)">+0.1</button>
-          </div>
-        </section>
-      `;
-    }
-
-    return html;
   }
 
   function renderData() {
@@ -625,12 +593,6 @@
               <button type="button" class="mode-btn ${state.settings.weeklyTarget === n ? 'active' : ''}" onclick="app.setSetting('weeklyTarget', ${n})">${n}</button>
             `).join('')}
           </div>
-        </div>
-        <div class="toggle-row">
-          <div style="font-weight:600; font-size:14px;">Show Weekly Weigh-In Card</div>
-          <button type="button" class="btn-pill ${state.settings.showWeightCard ? 'done' : ''}" onclick="app.setSetting('showWeightCard', ${!state.settings.showWeightCard})">
-            ${state.settings.showWeightCard ? 'Shown' : 'Hidden'}
-          </button>
         </div>
         <div class="toggle-row">
           <div style="font-weight:600; font-size:14px;">Rest Timer Chime</div>
@@ -947,25 +909,6 @@
       render();
     },
 
-    stepBodyWeight(delta) {
-      weightInputKg = Math.max(40, Math.min(200, round1(weightInputKg + delta)));
-      render();
-    },
-
-    saveBodyWeight() {
-      const todayKey = localDateKey();
-      const existingIdx = state.weights.findIndex((w) => w.date === todayKey);
-      if (existingIdx >= 0) {
-        state.weights[existingIdx].kg = weightInputKg;
-      } else {
-        state.weights.push({ date: todayKey, kg: weightInputKg });
-        state.weights.sort((a, b) => (a.date > b.date ? 1 : -1));
-      }
-      saveState();
-      showToast(`Saved weigh-in: ${weightInputKg.toFixed(1)} kg`);
-      render();
-    },
-
     deleteGymSession(id) {
       if (!confirm('Delete this logged gym session?')) return;
       state.gymSessions = state.gymSessions.filter((s) => s.id !== id);
@@ -1077,9 +1020,6 @@
           if (a !== 'gym') rows.push(`"${date}","activity","${a}","","logged"`);
         });
       });
-      state.weights.forEach((w) => {
-        rows.push(`"${w.date}","weigh_in","body_weight","${w.kg}",""`);
-      });
       triggerDownload(`gymlog-history-${localDateKey()}.csv`, rows.join('\n'), 'text/csv;charset=utf-8');
       showToast('CSV history downloaded.');
     },
@@ -1122,7 +1062,6 @@
       }
       localStorage.removeItem(STORAGE_KEY);
       state = defaultState();
-      weightInputKg = 95.0;
       ensureDraft();
       stopTimer();
       render();
